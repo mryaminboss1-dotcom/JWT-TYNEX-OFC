@@ -361,6 +361,20 @@ def route_login():
     if err: return _jsonify({"status": "failed", "message": err}, 400)
     return _jsonify(result)
 
+@app.route('/token', methods=['POST'])
+def route_token():
+    # TYNEX bot (token_farmer.py) POSTs JSON here: {"uid","password","region","info"}.
+    # Accept JSON body, form body, or query string so any caller shape works.
+    data = request.get_json(silent=True) or {}
+    uid = data.get('uid') or request.form.get('uid') or request.args.get('uid')
+    password = data.get('password') or request.form.get('password') or request.args.get('password')
+    if not uid or not password:
+        return _jsonify({"status": "failed", "message": "Missing uid or password", "token": None}, 400)
+    result, err = full_login(str(uid), str(password))
+    if err:
+        return _jsonify({"status": "failed", "message": err, "token": None}, 400)
+    return _jsonify(result)   # includes "token": <jwt> — matches what the bot looks for
+
 @app.route('/access-jwt', methods=['GET'])
 def route_access_jwt():
     access_token = request.args.get('access_token')
